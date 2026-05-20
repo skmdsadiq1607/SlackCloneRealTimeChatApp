@@ -21,5 +21,11 @@ export const env = {
   API_URL: process.env.API_URL || `http://localhost:${process.env.PORT || 5000}`,
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || '',
-  OPENAI_API_KEY: process.env.OPENAI_API_KEY || ''
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY || '',
+  SMTP_HOST: process.env.SMTP_HOST || '',
+  SMTP_PORT: Number(process.env.SMTP_PORT || 587),
+  SMTP_SECURE: process.env.SMTP_SECURE === 'true',
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_PASS: process.env.SMTP_PASS || '',
+  SMTP_FROM: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@realtime-chat.local'
 };

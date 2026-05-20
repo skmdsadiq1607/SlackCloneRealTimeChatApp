@@ -21,6 +21,18 @@ export const useAuthStore = create(set => ({
     localStorage.setItem('user', JSON.stringify(data.user));
     set({ user: data.user, token: data.accessToken });
   },
+  async requestPasswordReset(email) {
+    const { data } = await api.post('/auth/password-reset/request', { email });
+    return data;
+  },
+  async verifyPasswordResetCode(email, code) {
+    const { data } = await api.post('/auth/password-reset/verify', { email, code });
+    return data;
+  },
+  async resetPassword(email, code, newPassword) {
+    const { data } = await api.post('/auth/password-reset/confirm', { email, code, newPassword });
+    return data;
+  },
   async uploadAvatar(file) {
     const formData = new FormData();
     formData.append('avatar', file);

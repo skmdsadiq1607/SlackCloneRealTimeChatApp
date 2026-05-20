@@ -1,9 +1,12 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import User from '../models/User.js';
+import PasswordReset from '../models/PasswordReset.js';
 import { ApiError, asyncHandler } from '../utils/errors.js';
 import { signAccessToken } from '../utils/jwt.js';
 import { env } from '../config/env.js';
 import { getIO } from '../sockets/index.js';
+import { sendPasswordResetEmail } from '../services/email.js';
 
 const cleanUser = user => ({
   id: user._id,
@@ -27,6 +30,52 @@ const oauthProviders = {
 };
 
 const redirectUri = provider => `${env.API_URL}/api/v1/auth/${provider}/callback`;
+const RESET_CODE_TTL_MINUTES = 10;
+
+const hashResetCode = code => crypto.createHash('sha256').update(String(code)).digest('hex');
+const normalizeEmail = email => String(email || '').trim().toLowerCase();
+
+function createResetCode() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+async function findResettableUser(email) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) throw new ApiError(400, 'Email is required');
+
+  const user = await User.findOne({ email: normalizedEmail });
+  if (!user) throw new ApiError(404, 'No account exists with this email');
+  if (!user.passwordHash || user.authProvider !== 'email') {
+    throw new ApiError(400, 'Password reset is available only for email/password accounts');
+  }
+
+  return user;
+}
+
+async function findValidReset(user, code) {
+  if (!code) throw new ApiError(400, 'Verification code is required');
+
+  const reset = await PasswordReset.findOne({
+    userId: user._id,
+    codeHash: hashResetCode(code),
+    usedAt: null,
+    expiresAt: { $gt: new Date() }
+  }).sort({ createdAt: -1 });
+
+  if (!reset) throw new ApiError(400, 'Invalid or expired verification code');
+  return reset;
+}
+
+async function issuePasswordResetCode(user) {
+  const code = createResetCode();
+  await PasswordReset.deleteMany({ userId: user._id, usedAt: null });
+  await PasswordReset.create({
+    userId: user._id,
+    codeHash: hashResetCode(code),
+    expiresAt: new Date(Date.now() + RESET_CODE_TTL_MINUTES * 60 * 1000)
+  });
+  await sendPasswordResetEmail(user.email, code);
+}
 
 function getProvider(provider) {
   const config = oauthProviders[provider];
@@ -86,10 +135,53 @@ export const register = asyncHandler(async (req, res) => {
 
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  const user = await User.findOne({ email });
-  console.log("BODY:",req.body);
-  if (!user || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) throw new ApiError(401, 'Invalid email or password');
+  const user = await User.findOne({ email: normalizeEmail(email) });
+  if (!user) throw new ApiError(401, 'Invalid email or password');
+  if (!user.passwordHash || user.authProvider === 'google') {
+    throw new ApiError(401, 'This account uses Google login');
+  }
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    await issuePasswordResetCode(user);
+    throw new ApiError(401, 'Invalid password. A verification code was sent to your registered email.', { resetCodeSent: true });
+  }
   res.json({ success: true, user: cleanUser(user), accessToken: signAccessToken(user) });
+});
+
+export const requestPasswordReset = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+  const user = await findResettableUser(email);
+  await issuePasswordResetCode(user);
+
+  res.json({ success: true, message: 'Verification code sent to your registered email.' });
+});
+
+export const verifyPasswordResetCode = asyncHandler(async (req, res) => {
+  const { email, code } = req.body;
+  const user = await findResettableUser(email);
+  const reset = await findValidReset(user, code);
+
+  reset.verifiedAt = new Date();
+  await reset.save();
+
+  res.json({ success: true, message: 'Code verified. You can now choose a new password.' });
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { email, code, newPassword } = req.body;
+  if (!email || !code || !newPassword) throw new ApiError(400, 'Email, code and new password are required');
+  if (String(newPassword).length < 6) throw new ApiError(400, 'Password must be at least 6 characters');
+
+  const user = await findResettableUser(email);
+  const reset = await findValidReset(user, code);
+  if (!reset.verifiedAt) throw new ApiError(400, 'Verify the code before changing your password');
+
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  await user.save();
+  reset.usedAt = new Date();
+  await reset.save();
+  await PasswordReset.deleteMany({ userId: user._id, usedAt: null });
+
+  res.json({ success: true, message: 'Password updated. You can sign in with the new password.' });
 });
 
 export const startOAuth = asyncHandler(async (req, res) => {

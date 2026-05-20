@@ -27,6 +27,30 @@ npm run dev
 Client: http://localhost:5173  
 Server: http://localhost:5000
 
+## Password reset email setup
+
+The manual email/password login flow sends a verification code when a user enters a wrong password or clicks "Forgot password?". Google-authenticated users are excluded from this reset flow.
+
+For deployment, configure these variables on the backend service:
+
+```bash
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=
+```
+
+Use an SMTP provider such as Gmail App Passwords, SendGrid, Brevo, Mailgun, or another transactional email service. In production, password reset emails require SMTP to be configured; local development still logs the code to the server console when SMTP is empty.
+
+If the backend is deployed on Render using `render.yaml`, the SMTP variables are already listed as secret environment variables. Set their values in the Render dashboard before deploying. If the frontend is deployed separately, set `VITE_API_URL` to your deployed backend API URL ending in `/api/v1`, for example:
+
+```bash
+VITE_API_URL=https://your-backend.onrender.com/api/v1
+VITE_SOCKET_URL=https://your-backend.onrender.com
+```
+
 ## Included features
 - JWT register/login/current-user
 - Channels CRUD basics

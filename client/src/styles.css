@@ -49,6 +49,11 @@ button {
   cursor: pointer;
 }
 
+button.auth-forgot {
+  border: 0;
+  background: transparent;
+}
+
 button:disabled {
   cursor: not-allowed;
   opacity: 0.56;
@@ -400,6 +405,7 @@ a {
 .auth-forgot {
   justify-self: end;
   margin-top: -8px;
+  padding: 0;
   color: var(--black);
   font-size: 16px;
   text-decoration: none;
@@ -421,11 +427,45 @@ a {
   display: grid;
 }
 
+.auth-reset-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.auth-reset-actions .auth-link {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 1px solid var(--black);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--black);
+  box-shadow: none;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.auth-reset-actions .auth-link:hover {
+  background: var(--black);
+  color: var(--white);
+}
+
 .error,
 .voice-error,
 .call-error {
   margin: 0;
   color: var(--danger);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.success {
+  margin: 0;
+  color: #25623d;
   font-size: 14px;
   font-weight: 700;
 }
@@ -1585,7 +1625,8 @@ body:has(.workspace-mode),
   .about-shell,
   .feature-grid,
   .ai-panel-grid,
-  .ai-ask-form {
+  .ai-ask-form,
+  .auth-reset-actions {
     grid-template-columns: 1fr;
   }
 

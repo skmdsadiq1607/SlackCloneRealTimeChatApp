@@ -1,10 +1,14 @@
 import { Router } from 'express';
-import { currentUser, login, logout, oauthCallback, refreshToken, register, searchUsers, startOAuth, updateAvatar } from '../controllers/auth.js';
+import { currentUser, login, logout, oauthCallback, refreshToken, register, requestPasswordReset, resetPassword, searchUsers, startOAuth, updateAvatar, verifyPasswordResetCode } from '../controllers/auth.js';
 import { requireAuth } from '../middleware/auth.js';
+import { authLimiter } from '../middleware/rateLimiter.js';
 import { upload } from '../middleware/upload.js';
 const router = Router();
 router.post('/register', register);
-router.post('/login', login);
+router.post('/login', authLimiter, login);
+router.post('/password-reset/request', authLimiter, requestPasswordReset);
+router.post('/password-reset/verify', authLimiter, verifyPasswordResetCode);
+router.post('/password-reset/confirm', authLimiter, resetPassword);
 router.post('/logout', requireAuth, logout);
 router.get('/current-user', requireAuth, currentUser);
 router.get('/users/search', requireAuth, searchUsers);
