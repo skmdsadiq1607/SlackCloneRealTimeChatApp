@@ -12,6 +12,10 @@ export default function CallPanel({ channelId }) {
   const [status, setStatus] = useState('idle');
   const [callType, setCallType] = useState('audio');
   const [remotePeerId, setRemotePeerId] = useState(null);
+  const [micEnabled, setMicEnabled] = useState(true);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [speakerEnabled, setSpeakerEnabled] = useState(true);
+  const [facingMode, setFacingMode] = useState('user');
   const [error, setError] = useState('');
 
   const peerRef = useRef(null);
@@ -24,12 +28,14 @@ export default function CallPanel({ channelId }) {
     localStreamRef.current = stream;
     if (localVideoRef.current && localVideoRef.current.srcObject !== stream) {
       localVideoRef.current.srcObject = stream;
+      localVideoRef.current.play?.().catch(() => {});
     }
   };
 
   const attachRemoteStream = () => {
     if (remoteVideoRef.current && remoteVideoRef.current.srcObject !== remoteStreamRef.current) {
       remoteVideoRef.current.srcObject = remoteStreamRef.current;
+      remoteVideoRef.current.play?.().catch(() => {});
     }
   };
 
@@ -48,6 +54,9 @@ export default function CallPanel({ channelId }) {
     setIncomingCall(null);
     setStatus('idle');
     setRemotePeerId(null);
+    setMicEnabled(true);
+    setCameraEnabled(true);
+    setSpeakerEnabled(true);
     if (!preserveError) {
       setError('');
     }
@@ -60,8 +69,69 @@ export default function CallPanel({ channelId }) {
 
     return navigator.mediaDevices.getUserMedia({
       audio: true,
-      video: type === 'video'
+      video: type === 'video' ? { facingMode } : false
     });
+  };
+
+  const toggleMic = () => {
+    const audioTracks = localStreamRef.current?.getAudioTracks() || [];
+    const nextEnabled = !micEnabled;
+    audioTracks.forEach(track => {
+      track.enabled = nextEnabled;
+    });
+    setMicEnabled(nextEnabled);
+  };
+
+  const toggleCamera = () => {
+    const videoTracks = localStreamRef.current?.getVideoTracks() || [];
+    const nextEnabled = !cameraEnabled;
+    videoTracks.forEach(track => {
+      track.enabled = nextEnabled;
+    });
+    setCameraEnabled(nextEnabled);
+  };
+
+  const toggleSpeaker = () => {
+    const nextEnabled = !speakerEnabled;
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.muted = !nextEnabled;
+    }
+    setSpeakerEnabled(nextEnabled);
+  };
+
+  const switchCamera = async () => {
+    if (callType !== 'video') return;
+
+    try {
+      const nextFacingMode = facingMode === 'user' ? 'environment' : 'user';
+      const nextStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: nextFacingMode }
+      });
+      const nextVideoTrack = nextStream.getVideoTracks()[0];
+      const oldVideoTrack = localStreamRef.current?.getVideoTracks()[0];
+      const sender = peerRef.current
+        ?.getSenders()
+        .find(item => item.track?.kind === 'video');
+
+      if (sender && nextVideoTrack) {
+        await sender.replaceTrack(nextVideoTrack);
+      }
+
+      if (localStreamRef.current && nextVideoTrack) {
+        if (oldVideoTrack) {
+          localStreamRef.current.removeTrack(oldVideoTrack);
+          oldVideoTrack.stop();
+        }
+        localStreamRef.current.addTrack(nextVideoTrack);
+        attachLocalStream(localStreamRef.current);
+      }
+
+      setFacingMode(nextFacingMode);
+      setCameraEnabled(nextVideoTrack?.enabled ?? true);
+    } catch (err) {
+      setError('Could not switch camera');
+    }
   };
 
   const createPeer = (peerId) => {
@@ -111,6 +181,8 @@ export default function CallPanel({ channelId }) {
       setCallType(type);
       const stream = await getMedia(type);
       attachLocalStream(stream);
+      setMicEnabled(true);
+      setCameraEnabled(type === 'video');
       setStatus('calling');
 
       socket.emit('call:request', {
@@ -132,6 +204,8 @@ export default function CallPanel({ channelId }) {
       setCallType(incomingCall.type);
       const stream = await getMedia(incomingCall.type);
       attachLocalStream(stream);
+      setMicEnabled(true);
+      setCameraEnabled(incomingCall.type === 'video');
       setRemotePeerId(incomingCall.from);
       setStatus('active');
 
@@ -234,6 +308,12 @@ export default function CallPanel({ channelId }) {
     }
   }, [status, callType]);
 
+  useEffect(() => {
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.muted = !speakerEnabled;
+    }
+  }, [speakerEnabled, status]);
+
   useEffect(() => resetCall, [channelId]);
 
   return (
@@ -267,6 +347,24 @@ export default function CallPanel({ channelId }) {
           </div>
           <video ref={remoteVideoRef} autoPlay playsInline className="remote-video" />
           <video ref={localVideoRef} autoPlay playsInline muted className="local-video" />
+          <div className="call-controls">
+            <button type="button" onClick={toggleMic}>
+              {micEnabled ? 'Mute mic' : 'Unmute mic'}
+            </button>
+            {callType === 'video' && (
+              <>
+                <button type="button" onClick={toggleCamera}>
+                  {cameraEnabled ? 'Disable camera' : 'Enable camera'}
+                </button>
+                <button type="button" onClick={switchCamera}>
+                  Turn camera
+                </button>
+              </>
+            )}
+            <button type="button" onClick={toggleSpeaker}>
+              {speakerEnabled ? 'Speaker off' : 'Speaker on'}
+            </button>
+          </div>
         </div>
       )}
 

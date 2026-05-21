@@ -1385,7 +1385,7 @@ body:has(.workspace-mode),
 }
 
 .call-stage.video {
-  min-height: 260px;
+  min-height: 318px;
 }
 
 .call-status {
@@ -1406,13 +1406,38 @@ body:has(.workspace-mode),
 .local-video {
   position: absolute;
   right: 18px;
-  bottom: 18px;
+  bottom: 72px;
   width: 150px;
   height: 96px;
   object-fit: cover;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--black);
+}
+
+.call-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.call-controls button {
+  min-width: 118px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--black);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--black);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.call-controls button:hover {
+  background: var(--black);
+  color: var(--white);
 }
 
 .call-stage.audio .remote-video,
