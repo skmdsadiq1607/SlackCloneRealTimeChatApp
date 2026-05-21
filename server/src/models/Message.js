@@ -22,7 +22,8 @@ const messageSchema = new mongoose.Schema({
   reactions: [
   {
     emoji: String,
-    userId: mongoose.Schema.Types.ObjectId
+    userId: mongoose.Schema.Types.ObjectId,
+    username: { type: String, default: "" }
   }
 ],
 replyTo: {

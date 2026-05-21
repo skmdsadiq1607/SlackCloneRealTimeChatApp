@@ -1051,6 +1051,21 @@ body:has(.workspace-mode),
   font-size: 13px;
 }
 
+.reaction {
+  cursor: default;
+}
+
+.reaction.mine {
+  border-color: var(--black);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.reaction.mine:hover {
+  background: var(--black);
+  color: var(--white);
+}
+
 .file-card {
   margin-top: 12px;
 }

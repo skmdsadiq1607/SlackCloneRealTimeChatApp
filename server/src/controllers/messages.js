@@ -29,6 +29,14 @@ const populateReply = message =>
     select: 'content senderId fileUrl fileType createdAt'
   });
 
+const cleanReactions = (reactions = []) =>
+  reactions
+    .filter(reaction => reaction?.emoji && reaction?.username)
+    .map(reaction => ({
+      emoji: reaction.emoji,
+      username: reaction.username
+    }));
+
 async function assertMessageOwner(messageId, username) {
   const message = await Message.findById(messageId);
   if (!message) throw new ApiError(404, "Message not found");
@@ -139,10 +147,17 @@ export const addReaction = async (req, res) => {
       message.reactions = [];
     }
 
-    message.reactions.push({
-      emoji,
-      userId: null
-    });
+    const username = req.user.username;
+    message.reactions = cleanReactions(message.reactions);
+    const existingReaction = message.reactions.find(reaction => reaction.username === username);
+
+    if (existingReaction?.emoji === emoji) {
+      message.reactions = message.reactions.filter(reaction => reaction.username !== username);
+    } else if (existingReaction) {
+      existingReaction.emoji = emoji;
+    } else {
+      message.reactions.push({ emoji, username });
+    }
 
     await message.save();
 

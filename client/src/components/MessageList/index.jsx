@@ -119,12 +119,32 @@ export default function MessageList({ messages, channelId, setReply }) {
     };
   };
 
+  const getReactionGroups = (message) => {
+    const groups = new Map();
+
+    (message.reactions || []).forEach(reaction => {
+      if (!reaction?.emoji) return;
+      const current = groups.get(reaction.emoji) || {
+        emoji: reaction.emoji,
+        count: 0,
+        mine: false
+      };
+
+      current.count += reaction.count || 1;
+      current.mine = current.mine || reaction.username === user?.username;
+      groups.set(reaction.emoji, current);
+    });
+
+    return [...groups.values()];
+  };
+
   return (
     <div className="messages">
 
       {messages.map(m => {
         const isMine = m.senderId === user?.username;
         const replyPreview = getReplyPreview(m);
+        const reactionGroups = getReactionGroups(m);
 
         return (
         <div className={isMine ? "message mine" : "message"} key={m._id}>
@@ -217,8 +237,17 @@ export default function MessageList({ messages, channelId, setReply }) {
 
             {/* 🔥 Reactions */}
             <div className="reactions">
-              {(m.reactions || []).map((r, i) => (
-                <span key={i}>{r.emoji} {r.count}</span>
+              {reactionGroups.map(r => (
+                <button
+                  type="button"
+                  className={r.mine ? "reaction mine" : "reaction"}
+                  key={r.emoji}
+                  onClick={r.mine ? () => react(m._id, r.emoji) : undefined}
+                  title={r.mine ? "Remove your reaction" : undefined}
+                  aria-label={r.mine ? `Remove ${r.emoji} reaction` : `${r.count} ${r.emoji} reactions`}
+                >
+                  {r.emoji} {r.count}
+                </button>
               ))}
             </div>
 
