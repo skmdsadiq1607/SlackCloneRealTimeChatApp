@@ -1385,7 +1385,14 @@ body:has(.workspace-mode),
 }
 
 .call-stage.video {
-  min-height: 318px;
+  min-height: 322px;
+}
+
+.call-stage.expanded {
+  position: fixed;
+  inset: 84px 28px 28px auto;
+  width: min(900px, calc(100vw - 56px));
+  z-index: 60;
 }
 
 .call-status {
@@ -1395,9 +1402,14 @@ body:has(.workspace-mode),
   font-weight: 700;
 }
 
+.call-video-grid {
+  position: relative;
+}
+
 .remote-video {
   width: 100%;
   height: 220px;
+  display: block;
   object-fit: cover;
   border-radius: 6px;
   background: var(--black);
@@ -1405,33 +1417,45 @@ body:has(.workspace-mode),
 
 .local-video {
   position: absolute;
-  right: 18px;
-  bottom: 72px;
-  width: 150px;
-  height: 96px;
+  right: 12px;
+  bottom: 12px;
+  width: min(150px, 38%);
+  aspect-ratio: 16 / 10;
+  height: auto;
   object-fit: cover;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--black);
 }
 
+.call-stage.expanded .remote-video {
+  height: min(62vh, 560px);
+}
+
+.call-stage.expanded .local-video {
+  width: min(220px, 28%);
+}
+
 .call-controls {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
 }
 
 .call-controls button {
-  min-width: 118px;
-  height: 38px;
-  padding: 0 12px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 1px solid var(--black);
-  border-radius: 8px;
+  border-radius: 50%;
   background: var(--white);
   color: var(--black);
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 700;
 }
 

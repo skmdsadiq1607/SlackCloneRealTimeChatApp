@@ -16,6 +16,7 @@ export default function CallPanel({ channelId }) {
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [speakerEnabled, setSpeakerEnabled] = useState(true);
   const [facingMode, setFacingMode] = useState('user');
+  const [isExpanded, setIsExpanded] = useState(false);
   const [error, setError] = useState('');
 
   const peerRef = useRef(null);
@@ -57,6 +58,7 @@ export default function CallPanel({ channelId }) {
     setMicEnabled(true);
     setCameraEnabled(true);
     setSpeakerEnabled(true);
+    setIsExpanded(false);
     if (!preserveError) {
       setError('');
     }
@@ -341,28 +343,37 @@ export default function CallPanel({ channelId }) {
       )}
 
       {status !== 'idle' && (
-        <div className={callType === 'video' ? 'call-stage video' : 'call-stage audio'}>
+        <div className={[
+          'call-stage',
+          callType === 'video' ? 'video' : 'audio',
+          isExpanded ? 'expanded' : ''
+        ].filter(Boolean).join(' ')}>
           <div className="call-status">
             {status === 'calling' ? 'Calling...' : `${callType} call active`}
           </div>
-          <video ref={remoteVideoRef} autoPlay playsInline className="remote-video" />
-          <video ref={localVideoRef} autoPlay playsInline muted className="local-video" />
+          <div className="call-video-grid">
+            <video ref={remoteVideoRef} autoPlay playsInline className="remote-video" />
+            <video ref={localVideoRef} autoPlay playsInline muted className="local-video" />
+          </div>
           <div className="call-controls">
-            <button type="button" onClick={toggleMic}>
-              {micEnabled ? 'Mute mic' : 'Unmute mic'}
+            <button type="button" onClick={toggleMic} title={micEnabled ? 'Mute microphone' : 'Unmute microphone'} aria-label={micEnabled ? 'Mute microphone' : 'Unmute microphone'}>
+              {micEnabled ? '🎙' : '🔇'}
             </button>
             {callType === 'video' && (
               <>
-                <button type="button" onClick={toggleCamera}>
-                  {cameraEnabled ? 'Disable camera' : 'Enable camera'}
+                <button type="button" onClick={toggleCamera} title={cameraEnabled ? 'Disable camera' : 'Enable camera'} aria-label={cameraEnabled ? 'Disable camera' : 'Enable camera'}>
+                  {cameraEnabled ? '📷' : '🚫'}
                 </button>
-                <button type="button" onClick={switchCamera}>
-                  Turn camera
+                <button type="button" onClick={switchCamera} title="Turn camera" aria-label="Turn camera">
+                  🔄
                 </button>
               </>
             )}
-            <button type="button" onClick={toggleSpeaker}>
-              {speakerEnabled ? 'Speaker off' : 'Speaker on'}
+            <button type="button" onClick={toggleSpeaker} title={speakerEnabled ? 'Speaker off' : 'Speaker on'} aria-label={speakerEnabled ? 'Speaker off' : 'Speaker on'}>
+              {speakerEnabled ? '🔊' : '🔈'}
+            </button>
+            <button type="button" onClick={() => setIsExpanded(value => !value)} title={isExpanded ? 'Minimize call' : 'Large screen'} aria-label={isExpanded ? 'Minimize call' : 'Large screen'}>
+              {isExpanded ? '🗕' : '⛶'}
             </button>
           </div>
         </div>
