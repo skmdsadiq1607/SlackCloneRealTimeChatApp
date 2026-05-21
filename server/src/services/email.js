@@ -13,6 +13,7 @@ function getTransporter() {
       host: cleanEnvValue(env.SMTP_HOST),
       port: env.SMTP_PORT,
       secure: env.SMTP_SECURE,
+      family: 4,
       connectionTimeout: 10000,
       greetingTimeout: 10000,
       socketTimeout: 15000,

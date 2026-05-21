@@ -11,6 +11,7 @@ import aiWorkspaceRoutes from './routes/aiWorkspace.js';
 import { errorMiddleware } from './utils/errors.js';
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
