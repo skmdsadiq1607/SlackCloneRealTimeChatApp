@@ -5,6 +5,8 @@ import { ApiError } from "../utils/errors.js";
 import { getIO } from "../sockets/index.js";
 import { processWorkspaceMessage } from "../services/workspaceAI.js";
 
+const DELETE_FOR_EVERYONE_WINDOW_MS = 10 * 60 * 1000;
+
 async function withSenderProfiles(messages) {
   const list = Array.isArray(messages) ? messages : [messages];
   const users = await User.find({
@@ -63,6 +65,7 @@ export const getMessages = async (req, res) => {
 
     const messages = await Message.find({
       channelId,
+      hiddenFor: { $ne: req.user.username },
       $or: [
         { expiresAt: null },
         { expiresAt: { $gt: new Date() } }
@@ -202,15 +205,41 @@ export const editMessage = async (req, res) => {
 export const deleteMessage = async (req, res) => {
   try {
     const { messageId } = req.params;
-    const { message } = await assertMessageOwner(messageId, req.user.username);
+    const scope = req.body?.scope === "everyone" ? "everyone" : "me";
+    const message = await Message.findById(messageId);
+    if (!message) throw new ApiError(404, "Message not found");
+
+    const channel = await Channel.findById(message.channelId);
+    if (!channel || !channel.members.includes(req.user.username)) {
+      throw new ApiError(403, "Private channel");
+    }
+
     const channelId = message.channelId.toString();
+
+    if (scope === "me") {
+      if (!message.hiddenFor.includes(req.user.username)) {
+        message.hiddenFor.push(req.user.username);
+        await message.save();
+      }
+
+      return res.json({ success: true, messageId, scope: "me" });
+    }
+
+    if (message.senderId !== req.user.username) {
+      throw new ApiError(403, "You can only delete your own messages for everyone");
+    }
+
+    const messageAge = Date.now() - new Date(message.createdAt).getTime();
+    if (messageAge > DELETE_FOR_EVERYONE_WINDOW_MS) {
+      throw new ApiError(403, "Delete for everyone is no longer available");
+    }
 
     await message.deleteOne();
 
     const io = getIO();
     io.to(channelId).emit("messageDeleted", { messageId });
 
-    res.json({ success: true, messageId });
+    res.json({ success: true, messageId, scope: "everyone" });
   } catch (err) {
     console.log("DELETE MESSAGE ERROR:", err);
     res.status(err.statusCode || 500).json({ message: err.message || "Server error" });

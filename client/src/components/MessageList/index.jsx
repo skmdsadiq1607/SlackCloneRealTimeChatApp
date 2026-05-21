@@ -6,6 +6,8 @@ import Picker from '@emoji-mart/react';
 import data from '@emoji-mart/data';
 import Avatar from '../Avatar';
 
+const DELETE_FOR_EVERYONE_WINDOW_MS = 10 * 60 * 1000;
+
 export default function MessageList({ messages, channelId, setReply }) {
 
   const fetchMessages = useMessageStore(s => s.fetchMessages);
@@ -13,6 +15,8 @@ export default function MessageList({ messages, channelId, setReply }) {
   const deleteMessage = useMessageStore(s => s.deleteMessage);
   const user = useAuthStore(s => s.user);
   const [openPicker, setOpenPicker] = useState(null);
+  const [openMenu, setOpenMenu] = useState(null);
+  const [openDeleteMenu, setOpenDeleteMenu] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editContent, setEditContent] = useState("");
   const bottomRef = useRef();
@@ -73,6 +77,7 @@ export default function MessageList({ messages, channelId, setReply }) {
     await api.post(`/messages/${channelId}/${messageId}/reactions`, { emoji });
     await fetchMessages(channelId);
     setOpenPicker(null);
+    setOpenMenu(null);
   }
 
   async function saveEdit(messageId) {
@@ -82,9 +87,12 @@ export default function MessageList({ messages, channelId, setReply }) {
     setEditContent("");
   }
 
-  async function remove(messageId) {
-    if (!window.confirm("Delete this message?")) return;
-    await deleteMessage(channelId, messageId);
+  async function remove(messageId, scope) {
+    const label = scope === "everyone" ? "Delete this message for everyone?" : "Delete this message just for you?";
+    if (!window.confirm(label)) return;
+    await deleteMessage(channelId, messageId, scope);
+    setOpenMenu(null);
+    setOpenDeleteMenu(null);
   }
 
   const formatMessageDate = (value) =>
@@ -138,6 +146,11 @@ export default function MessageList({ messages, channelId, setReply }) {
     return [...groups.values()];
   };
 
+  const canDeleteForEveryone = (message) => {
+    if (message.senderId !== user?.username || !message.createdAt) return false;
+    return Date.now() - new Date(message.createdAt).getTime() <= DELETE_FOR_EVERYONE_WINDOW_MS;
+  };
+
   return (
     <div className="messages">
 
@@ -145,6 +158,9 @@ export default function MessageList({ messages, channelId, setReply }) {
         const isMine = m.senderId === user?.username;
         const replyPreview = getReplyPreview(m);
         const reactionGroups = getReactionGroups(m);
+        const isMenuOpen = openMenu === m._id;
+        const isDeleteOpen = openDeleteMenu === m._id;
+        const showDeleteForEveryone = canDeleteForEveryone(m);
 
         return (
         <div className={isMine ? "message mine" : "message"} key={m._id}>
@@ -252,7 +268,73 @@ export default function MessageList({ messages, channelId, setReply }) {
             </div>
 
             {/* 🔥 Actions */}
-            <div className="actions">
+            <div className="message-menu-wrap">
+              <button
+                type="button"
+                className="message-menu-trigger"
+                onClick={() => {
+                  const nextOpen = isMenuOpen ? null : m._id;
+                  setOpenMenu(nextOpen);
+                  setOpenDeleteMenu(null);
+                  setOpenPicker(null);
+                }}
+                aria-label="Message actions"
+                aria-expanded={isMenuOpen}
+              >
+                ...
+              </button>
+
+              {isMenuOpen && (
+                <div className="message-menu">
+                  <button type="button" onClick={() => {
+                    setReply(m);
+                    setOpenMenu(null);
+                  }}>
+                    Reply
+                  </button>
+
+                  {isMine && m.content && (
+                    <button type="button" onClick={() => {
+                      setEditingId(m._id);
+                      setEditContent(m.content);
+                      setOpenPicker(null);
+                      setOpenMenu(null);
+                    }}>
+                      Edit
+                    </button>
+                  )}
+
+                  <button type="button" onClick={() => {
+                    setOpenPicker(openPicker === m._id ? null : m._id);
+                    setOpenDeleteMenu(null);
+                  }}>
+                    Emoji
+                  </button>
+
+                  <button type="button" onClick={() => {
+                    setOpenDeleteMenu(isDeleteOpen ? null : m._id);
+                    setOpenPicker(null);
+                  }}>
+                    Delete
+                  </button>
+
+                  {isDeleteOpen && (
+                    <div className="delete-options">
+                      <button type="button" onClick={() => remove(m._id, "me")}>
+                        Delete for me
+                      </button>
+                      {showDeleteForEveryone && (
+                        <button type="button" onClick={() => remove(m._id, "everyone")}>
+                          Delete for everyone
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="actions legacy-actions">
               <button onClick={() => setReply(m)}>Reply</button>
 
               {isMine && m.content && (

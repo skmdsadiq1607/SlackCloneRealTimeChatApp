@@ -62,9 +62,11 @@ async sendMessage(channelId, content, replyTo, fileUrl, fileType) {
     }
   },
 
-  async deleteMessage(channelId, messageId) {
+  async deleteMessage(channelId, messageId, scope = 'me') {
     try {
-      await api.delete(`/messages/${channelId}/${messageId}`);
+      await api.delete(`/messages/${channelId}/${messageId}`, {
+        data: { scope }
+      });
       get().removeMessage(messageId);
     } catch (err) {
       console.log("DELETE ERROR:", err.response?.data || err.message);

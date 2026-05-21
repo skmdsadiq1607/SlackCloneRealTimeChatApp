@@ -46,6 +46,10 @@ expiresAt: {
 editedAt: {
   type: Date,
   default: null
+},
+hiddenFor: {
+  type: [String],
+  default: []
 }
 }, { timestamps: true });
 
