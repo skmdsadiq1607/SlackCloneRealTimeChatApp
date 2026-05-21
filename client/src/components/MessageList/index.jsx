@@ -102,11 +102,29 @@ export default function MessageList({ messages, channelId, setReply }) {
     return '';
   };
 
+  const getReplyPreview = (message) => {
+    const reply = message.replyTo;
+    if (!reply) return null;
+    if (typeof reply === 'string') {
+      const original = messages.find(item => item._id === reply);
+      return {
+        sender: original?.senderId || 'Original message',
+        text: original?.content || (original?.fileUrl ? 'Attachment' : 'Message unavailable')
+      };
+    }
+
+    return {
+      sender: reply.senderId || 'Original message',
+      text: reply.content || (reply.fileUrl ? 'Attachment' : 'Message unavailable')
+    };
+  };
+
   return (
     <div className="messages">
 
       {messages.map(m => {
         const isMine = m.senderId === user?.username;
+        const replyPreview = getReplyPreview(m);
 
         return (
         <div className={isMine ? "message mine" : "message"} key={m._id}>
@@ -127,10 +145,10 @@ export default function MessageList({ messages, channelId, setReply }) {
             </div>
 
             {/* 🔥 Reply UI (clean + attached) */}
-            {m.replyTo && (
+            {replyPreview && (
               <div className="reply-box">
-                <span className="reply-label">Reply</span>
-                <p className="reply-text">{m.replyTo.content}</p>
+                <span className="reply-label">Replying to {replyPreview.sender}</span>
+                <p className="reply-text">{replyPreview.text}</p>
               </div>
             )}
 

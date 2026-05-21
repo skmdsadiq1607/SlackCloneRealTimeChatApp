@@ -23,6 +23,12 @@ async function withSenderProfiles(messages) {
   return Array.isArray(messages) ? enriched : enriched[0];
 }
 
+const populateReply = message =>
+  message.populate({
+    path: 'replyTo',
+    select: 'content senderId fileUrl fileType createdAt'
+  });
+
 async function assertMessageOwner(messageId, username) {
   const message = await Message.findById(messageId);
   if (!message) throw new ApiError(404, "Message not found");
@@ -54,7 +60,10 @@ export const getMessages = async (req, res) => {
         { expiresAt: { $gt: new Date() } }
       ]
     })
-      .populate('replyTo')
+      .populate({
+        path: 'replyTo',
+        select: 'content senderId fileUrl fileType createdAt'
+      })
       .sort({ createdAt: 1 });
 
     res.json({ success: true, messages: await withSenderProfiles(messages) });
@@ -94,6 +103,7 @@ export const sendMessage = async (req, res) => {
 
     // 🔥 EMIT HERE (inside try)
     const io = getIO();
+    await populateReply(message);
     const messageWithProfile = await withSenderProfiles(message);
     io.to(channelId).emit("newMessage", messageWithProfile);
     processWorkspaceMessage({ channelId, message }).catch(err => {

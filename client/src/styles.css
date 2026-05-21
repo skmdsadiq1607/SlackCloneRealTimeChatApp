@@ -976,13 +976,15 @@ body:has(.workspace-mode),
 }
 
 .reply-box {
-  margin-bottom: 8px;
-  padding: 8px 10px;
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-left-color: var(--black);
 }
 
 .reply-label {
   display: block;
-  margin-bottom: 3px;
+  margin-bottom: 4px;
   color: var(--ink);
   font-size: 11px;
   font-weight: 800;
@@ -993,6 +995,7 @@ body:has(.workspace-mode),
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+  line-height: 1.45;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
