@@ -156,6 +156,8 @@ export default function MessageInput({ channelId, replyTo, clearReply }) {
     if (!channelId) return;
     if (!content.trim() && !file) return;
 
+    const messageContent = content;
+    const replyingTo = replyTo;
     let fileUrl = null;
     let fileType = null;
 
@@ -174,19 +176,21 @@ export default function MessageInput({ channelId, replyTo, clearReply }) {
         fileType = res.data.fileType;
       }
 
-      await sendMessage(
-        channelId,
-        content,
-        replyTo?._id,
-        fileUrl,
-        fileType
-      );
-
       setContent('');
       stopTyping();
       clearTimeout(typingTimerRef.current);
       clearVoiceNote();
       clearReply();
+
+      await sendMessage(
+        channelId,
+        messageContent,
+        replyingTo?._id,
+        fileUrl,
+        fileType,
+        { replyToMessage: replyingTo }
+      );
+
     } catch (err) {
       console.log("SEND ERROR:", err.response?.data || err.message);
       alert("Failed to send message");

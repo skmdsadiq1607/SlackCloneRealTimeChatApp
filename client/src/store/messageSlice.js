@@ -7,10 +7,16 @@ const isExpired = (message) =>
 const upsertMessage = (messages, nextMessage) => {
   if (!nextMessage || isExpired(nextMessage)) return messages;
 
-  const exists = messages.some(message => message._id === nextMessage._id);
+  const exists = messages.some(message =>
+    message._id === nextMessage._id ||
+    (message.clientTempId && message.clientTempId === nextMessage.clientTempId)
+  );
   if (exists) {
     return messages.map(message =>
-      message._id === nextMessage._id ? { ...message, ...nextMessage } : message
+      message._id === nextMessage._id ||
+      (message.clientTempId && message.clientTempId === nextMessage.clientTempId)
+        ? { ...message, ...nextMessage, pending: false }
+        : message
     );
   }
 
@@ -26,14 +32,38 @@ export const useMessageStore = create((set, get) => ({
     const { data } = await api.get(`/messages/${channelId}`);
     set({ messages: (data.messages || []).filter(message => !isExpired(message)) });
   },
-async sendMessage(channelId, content, replyTo, fileUrl, fileType) {
+async sendMessage(channelId, content, replyTo, fileUrl, fileType, options = {}) {
+  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const canOptimisticRender = !fileUrl && !fileType;
+  const clientTempId = canOptimisticRender ? `temp-${Date.now()}-${Math.random().toString(36).slice(2)}` : undefined;
+
+  if (canOptimisticRender) {
+    const optimisticMessage = {
+      _id: clientTempId,
+      clientTempId,
+      channelId,
+      content,
+      senderId: user?.username,
+      senderAvatarUrl: user?.avatarUrl || '',
+      replyTo: options.replyToMessage || replyTo || null,
+      reactions: [],
+      createdAt: new Date().toISOString(),
+      pending: true
+    };
+
+    set(state => ({
+      messages: upsertMessage(state.messages, optimisticMessage)
+    }));
+  }
+
   try {
     const { data } = await api.post(`/messages/${channelId}`, {
       content,
       replyTo,
       fileUrl,
       fileType,
-      username: JSON.parse(localStorage.getItem("user"))?.username
+      clientTempId,
+      username: user?.username
     });
     
     set(state => ({
@@ -43,6 +73,7 @@ async sendMessage(channelId, content, replyTo, fileUrl, fileType) {
 
     return data; 
   } catch (err) {
+    if (clientTempId) get().removeMessage(clientTempId);
     console.log("SEND ERROR:", err.response?.data || err.message);
     throw err.response?.data?.message || "Send failed";
   }

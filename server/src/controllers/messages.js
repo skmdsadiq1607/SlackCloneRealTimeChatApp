@@ -89,7 +89,7 @@ export const getMessages = async (req, res) => {
 export const sendMessage = async (req, res) => {
   try {
     const { channelId } = req.params;
-    const { content, replyTo, fileUrl, fileType } = req.body;
+    const { content, replyTo, fileUrl, fileType, clientTempId } = req.body;
 
     if (!content && !fileUrl) {
   return res.status(400).json({ message: "Content or file required" });
@@ -114,8 +114,13 @@ export const sendMessage = async (req, res) => {
 
     // 🔥 EMIT HERE (inside try)
     const io = getIO();
-    await populateReply(message);
-    const messageWithProfile = await withSenderProfiles(message);
+    if (message.replyTo) await populateReply(message);
+    const plainMessage = typeof message.toObject === "function" ? message.toObject() : message;
+    const messageWithProfile = {
+      ...plainMessage,
+      clientTempId: clientTempId || undefined,
+      senderAvatarUrl: req.user.avatarUrl || ""
+    };
     io.to(channelId).emit("newMessage", messageWithProfile);
     processWorkspaceMessage({ channelId, message }).catch(err => {
       console.error("[workspace-ai] message processing failed", err);
