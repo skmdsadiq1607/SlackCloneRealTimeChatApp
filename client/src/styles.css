@@ -52,6 +52,7 @@ button {
 button.auth-forgot {
   border: 0;
   background: transparent;
+  box-shadow: none;
 }
 
 button:disabled {
@@ -179,7 +180,7 @@ a {
 }
 
 .home-actions button,
-.auth form > button,
+.auth form > button:not(.auth-forgot),
 .send-btn,
 .download-btn,
 .ai-ask-form button,
@@ -201,7 +202,7 @@ a {
 }
 
 .home-actions button:hover,
-.auth form > button:hover,
+.auth form > button:not(.auth-forgot):hover,
 .send-btn:hover,
 .download-btn:hover,
 .ai-ask-form button:hover,
@@ -406,9 +407,16 @@ a {
   justify-self: end;
   margin-top: -8px;
   padding: 0;
-  color: var(--black);
-  font-size: 16px;
+  color: #005fcc;
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
+}
+
+.auth-forgot:hover {
+  color: #004a9f;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .auth p {
