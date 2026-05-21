@@ -37,6 +37,12 @@ export default function Login({ switchMode }) {
   }
 
   async function sendResetCode() {
+    if (!email.trim()) {
+      setError('Enter your registered email first.');
+      setMessage('');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setMessage('');
@@ -109,7 +115,7 @@ export default function Login({ switchMode }) {
       </label>
       <button disabled={loading}>{loading ? 'Checking...' : 'Verify Code'}</button>
       <div className="auth-reset-actions">
-        <button type="button" className="auth-link" onClick={sendResetCode} disabled={loading || !email}>Resend code</button>
+        <button type="button" className="auth-link" onClick={sendResetCode} disabled={loading}>Resend code</button>
         <button type="button" className="auth-link" onClick={backToSignIn} disabled={loading}>Back to sign in</button>
       </div>
     </form></div>;
@@ -144,7 +150,7 @@ export default function Login({ switchMode }) {
       Password
       <input placeholder="Enter your password" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
     </label>
-    <button type="button" className="auth-forgot" onClick={sendResetCode} disabled={loading || !email}>Forgot password?</button>
+    <button type="button" className="auth-forgot" onClick={sendResetCode} disabled={loading}>Forgot password?</button>
     <button disabled={loading}>{loading ? 'Signing in...' : 'Sign In'}</button>
     <div className="social-auth">
       <button type="button" onClick={() => loginWithProvider('google')}>Continue with Google</button>
