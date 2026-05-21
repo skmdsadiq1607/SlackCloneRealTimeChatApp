@@ -39,15 +39,12 @@ function createResetCode() {
   return String(crypto.randomInt(100000, 1000000));
 }
 
-async function findResettableUser(email) {
+async function findUserByEmail(email) {
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail) throw new ApiError(400, 'Email is required');
 
   const user = await User.findOne({ email: normalizedEmail });
   if (!user) throw new ApiError(404, 'No account exists with this email');
-  if (!user.passwordHash || user.authProvider !== 'email') {
-    throw new ApiError(400, 'Password reset is available only for email/password accounts');
-  }
 
   return user;
 }
@@ -137,7 +134,7 @@ export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
   const user = await User.findOne({ email: normalizeEmail(email) });
   if (!user) throw new ApiError(401, 'Invalid email or password');
-  if (!user.passwordHash || user.authProvider === 'google') {
+  if (!user.passwordHash) {
     throw new ApiError(401, 'This account uses Google login');
   }
   if (!(await bcrypt.compare(password, user.passwordHash))) {
@@ -149,7 +146,7 @@ export const login = asyncHandler(async (req, res) => {
 
 export const requestPasswordReset = asyncHandler(async (req, res) => {
   const { email } = req.body;
-  const user = await findResettableUser(email);
+  const user = await findUserByEmail(email);
   await issuePasswordResetCode(user);
 
   res.json({ success: true, message: 'Verification code sent to your registered email.' });
@@ -157,7 +154,7 @@ export const requestPasswordReset = asyncHandler(async (req, res) => {
 
 export const verifyPasswordResetCode = asyncHandler(async (req, res) => {
   const { email, code } = req.body;
-  const user = await findResettableUser(email);
+  const user = await findUserByEmail(email);
   const reset = await findValidReset(user, code);
 
   reset.verifiedAt = new Date();
@@ -171,7 +168,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   if (!email || !code || !newPassword) throw new ApiError(400, 'Email, code and new password are required');
   if (String(newPassword).length < 6) throw new ApiError(400, 'Password must be at least 6 characters');
 
-  const user = await findResettableUser(email);
+  const user = await findUserByEmail(email);
   const reset = await findValidReset(user, code);
   if (!reset.verifiedAt) throw new ApiError(400, 'Verify the code before changing your password');
 

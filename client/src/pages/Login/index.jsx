@@ -51,7 +51,7 @@ export default function Login({ switchMode }) {
       setResetStep('code');
       setMessage('Verification code sent to your registered email.');
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not send verification code');
+      setError(err.response?.data?.message === 'Email is required' ? 'Enter your registered email first.' : 'Could not send verification code');
     } finally {
       setLoading(false);
     }
