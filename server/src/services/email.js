@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import dns from 'node:dns/promises';
 import { env } from '../config/env.js';
 
 let transporter;
@@ -6,17 +7,22 @@ let transporter;
 const cleanEnvValue = value => String(value || '').trim().replace(/^["']|["']$/g, '');
 const cleanAppPassword = value => cleanEnvValue(value).replace(/\s+/g, '');
 
-function getTransporter() {
+async function getTransporter() {
   if (!env.SMTP_HOST) return null;
   if (!transporter) {
+    const smtpHost = cleanEnvValue(env.SMTP_HOST);
+    const { address } = await dns.lookup(smtpHost, { family: 4 });
+
     transporter = nodemailer.createTransport({
-      host: cleanEnvValue(env.SMTP_HOST),
+      host: address,
       port: env.SMTP_PORT,
       secure: env.SMTP_SECURE,
-      family: 4,
       connectionTimeout: 10000,
       greetingTimeout: 10000,
       socketTimeout: 15000,
+      tls: {
+        servername: smtpHost
+      },
       auth: env.SMTP_USER && env.SMTP_PASS ? {
         user: cleanEnvValue(env.SMTP_USER),
         pass: cleanAppPassword(env.SMTP_PASS)
@@ -27,7 +33,7 @@ function getTransporter() {
 }
 
 export async function sendPasswordResetEmail(to, code) {
-  const mailer = getTransporter();
+  const mailer = await getTransporter();
   const subject = 'Your password reset code';
   const text = [
     `Your Realtime Chat password reset code is ${code}.`,
