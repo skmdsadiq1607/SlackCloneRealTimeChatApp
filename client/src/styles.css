@@ -1413,6 +1413,7 @@ body:has(.workspace-mode),
   object-fit: cover;
   border-radius: 6px;
   background: var(--black);
+  cursor: pointer;
 }
 
 .local-video {
@@ -1426,6 +1427,7 @@ body:has(.workspace-mode),
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--black);
+  cursor: pointer;
 }
 
 .call-stage.expanded .remote-video {
@@ -1455,8 +1457,18 @@ body:has(.workspace-mode),
   border-radius: 50%;
   background: var(--white);
   color: var(--black);
-  font-size: 18px;
+  font-size: 0;
   font-weight: 700;
+}
+
+.call-controls button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .call-controls button:hover {

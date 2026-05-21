@@ -6,6 +6,22 @@ const peerConfig = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
 };
 
+function CallIcon({ name }) {
+  const icons = {
+    mic: <><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" /><path d="M5 10v2a7 7 0 0 0 14 0v-2" /><path d="M12 19v3" /></>,
+    micOff: <><path d="M3 3l18 18" /><path d="M9 9v3a3 3 0 0 0 4.6 2.5" /><path d="M15 9.4V6a3 3 0 0 0-5.1-2.1" /><path d="M5 10v2a7 7 0 0 0 9.7 6.4" /><path d="M19 10v2c0 1-.2 1.9-.6 2.7" /><path d="M12 19v3" /></>,
+    camera: <><path d="M4 7h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" /><path d="M16 10l5-3v10l-5-3" /></>,
+    cameraOff: <><path d="M3 3l18 18" /><path d="M10.5 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 1.2-.4" /><path d="M16 10l5-3v8" /></>,
+    rotate: <><path d="M21 12a9 9 0 0 0-15.3-6.4L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 15.3 6.4L21 16" /><path d="M16 16h5v5" /></>,
+    volume: <><path d="M4 10v4h4l5 4V6l-5 4H4Z" /><path d="M16 9a4 4 0 0 1 0 6" /><path d="M19 6a8 8 0 0 1 0 12" /></>,
+    volumeOff: <><path d="M4 10v4h4l5 4V6l-5 4H4Z" /><path d="M18 9l4 4" /><path d="M22 9l-4 4" /></>,
+    expand: <><path d="M8 3H3v5" /><path d="M3 3l7 7" /><path d="M16 3h5v5" /><path d="M21 3l-7 7" /><path d="M8 21H3v-5" /><path d="M3 21l7-7" /><path d="M16 21h5v-5" /><path d="M21 21l-7-7" /></>,
+    minimize: <><path d="M10 3v7H3" /><path d="M3 10l7-7" /><path d="M14 3v7h7" /><path d="M21 10l-7-7" /><path d="M10 21v-7H3" /><path d="M3 14l7 7" /><path d="M14 21v-7h7" /><path d="M21 14l-7 7" /></>
+  };
+
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{icons[name]}</svg>;
+}
+
 export default function CallPanel({ channelId }) {
   const { user } = useAuthStore();
   const [incomingCall, setIncomingCall] = useState(null);
@@ -17,6 +33,7 @@ export default function CallPanel({ channelId }) {
   const [speakerEnabled, setSpeakerEnabled] = useState(true);
   const [facingMode, setFacingMode] = useState('user');
   const [isExpanded, setIsExpanded] = useState(false);
+  const [primaryVideo, setPrimaryVideo] = useState('remote');
   const [error, setError] = useState('');
 
   const peerRef = useRef(null);
@@ -59,6 +76,7 @@ export default function CallPanel({ channelId }) {
     setCameraEnabled(true);
     setSpeakerEnabled(true);
     setIsExpanded(false);
+    setPrimaryVideo('remote');
     if (!preserveError) {
       setError('');
     }
@@ -352,28 +370,41 @@ export default function CallPanel({ channelId }) {
             {status === 'calling' ? 'Calling...' : `${callType} call active`}
           </div>
           <div className="call-video-grid">
-            <video ref={remoteVideoRef} autoPlay playsInline className="remote-video" />
-            <video ref={localVideoRef} autoPlay playsInline muted className="local-video" />
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              className={primaryVideo === 'remote' ? 'remote-video primary' : 'local-video secondary'}
+              onClick={() => setPrimaryVideo('remote')}
+            />
+            <video
+              ref={localVideoRef}
+              autoPlay
+              playsInline
+              muted
+              className={primaryVideo === 'local' ? 'remote-video primary' : 'local-video secondary'}
+              onClick={() => setPrimaryVideo('local')}
+            />
           </div>
           <div className="call-controls">
             <button type="button" onClick={toggleMic} title={micEnabled ? 'Mute microphone' : 'Unmute microphone'} aria-label={micEnabled ? 'Mute microphone' : 'Unmute microphone'}>
-              {micEnabled ? '🎙' : '🔇'}
+              <CallIcon name={micEnabled ? 'mic' : 'micOff'} />
             </button>
             {callType === 'video' && (
               <>
                 <button type="button" onClick={toggleCamera} title={cameraEnabled ? 'Disable camera' : 'Enable camera'} aria-label={cameraEnabled ? 'Disable camera' : 'Enable camera'}>
-                  {cameraEnabled ? '📷' : '🚫'}
+                  <CallIcon name={cameraEnabled ? 'camera' : 'cameraOff'} />
                 </button>
                 <button type="button" onClick={switchCamera} title="Turn camera" aria-label="Turn camera">
-                  🔄
+                  <CallIcon name="rotate" />
                 </button>
               </>
             )}
             <button type="button" onClick={toggleSpeaker} title={speakerEnabled ? 'Speaker off' : 'Speaker on'} aria-label={speakerEnabled ? 'Speaker off' : 'Speaker on'}>
-              {speakerEnabled ? '🔊' : '🔈'}
+              <CallIcon name={speakerEnabled ? 'volume' : 'volumeOff'} />
             </button>
             <button type="button" onClick={() => setIsExpanded(value => !value)} title={isExpanded ? 'Minimize call' : 'Large screen'} aria-label={isExpanded ? 'Minimize call' : 'Large screen'}>
-              {isExpanded ? '🗕' : '⛶'}
+              <CallIcon name={isExpanded ? 'minimize' : 'expand'} />
             </button>
           </div>
         </div>
