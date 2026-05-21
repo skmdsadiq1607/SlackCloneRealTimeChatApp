@@ -13,13 +13,14 @@ export default function Login({ switchMode }) {
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [resetStep, setResetStep] = useState('sign-in');
-  const [loading, setLoading] = useState(false);
+  const [pendingAction, setPendingAction] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const loading = Boolean(pendingAction);
 
   async function submit(e) {
     e.preventDefault();
-    setLoading(true);
+    setPendingAction('login');
     setError('');
     setMessage('');
     try {
@@ -32,7 +33,7 @@ export default function Login({ switchMode }) {
         setMessage('Check your registered email for the verification code.');
       }
     } finally {
-      setLoading(false);
+      setPendingAction('');
     }
   }
 
@@ -43,7 +44,7 @@ export default function Login({ switchMode }) {
       return;
     }
 
-    setLoading(true);
+    setPendingAction('reset');
     setError('');
     setMessage('');
     try {
@@ -51,15 +52,15 @@ export default function Login({ switchMode }) {
       setResetStep('code');
       setMessage('Verification code sent to your registered email.');
     } catch (err) {
-      setError(err.response?.data?.message === 'Email is required' ? 'Enter your registered email first.' : 'Could not send verification code');
+      setError(err.response?.data?.message || 'Could not send verification code');
     } finally {
-      setLoading(false);
+      setPendingAction('');
     }
   }
 
   async function verifyCode(e) {
     e.preventDefault();
-    setLoading(true);
+    setPendingAction('verify');
     setError('');
     setMessage('');
     try {
@@ -69,13 +70,13 @@ export default function Login({ switchMode }) {
     } catch (err) {
       setError(err.response?.data?.message || 'Could not verify code');
     } finally {
-      setLoading(false);
+      setPendingAction('');
     }
   }
 
   async function submitNewPassword(e) {
     e.preventDefault();
-    setLoading(true);
+    setPendingAction('update');
     setError('');
     setMessage('');
     try {
@@ -88,7 +89,7 @@ export default function Login({ switchMode }) {
     } catch (err) {
       setError(err.response?.data?.message || 'Could not update password');
     } finally {
-      setLoading(false);
+      setPendingAction('');
     }
   }
 
@@ -113,9 +114,9 @@ export default function Login({ switchMode }) {
         Verification Code
         <input placeholder="Enter the 6-digit code" inputMode="numeric" value={code} onChange={e => setCode(e.target.value)} required />
       </label>
-      <button disabled={loading}>{loading ? 'Checking...' : 'Verify Code'}</button>
+      <button disabled={loading}>{pendingAction === 'verify' ? 'Checking...' : 'Verify Code'}</button>
       <div className="auth-reset-actions">
-        <button type="button" className="auth-link" onClick={sendResetCode} disabled={loading}>Resend code</button>
+        <button type="button" className="auth-link" onClick={sendResetCode} disabled={loading}>{pendingAction === 'reset' ? 'Sending...' : 'Resend code'}</button>
         <button type="button" className="auth-link" onClick={backToSignIn} disabled={loading}>Back to sign in</button>
       </div>
     </form></div>;
@@ -130,7 +131,7 @@ export default function Login({ switchMode }) {
         New Password
         <input placeholder="Create a new password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} minLength="6" required />
       </label>
-      <button disabled={loading}>{loading ? 'Updating...' : 'Update Password'}</button>
+      <button disabled={loading}>{pendingAction === 'update' ? 'Updating...' : 'Update Password'}</button>
       <div className="auth-reset-actions">
         <button type="button" className="auth-link" onClick={() => setResetStep('code')} disabled={loading}>Change code</button>
         <button type="button" className="auth-link" onClick={backToSignIn} disabled={loading}>Back to sign in</button>
@@ -150,8 +151,8 @@ export default function Login({ switchMode }) {
       Password
       <input placeholder="Enter your password" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
     </label>
-    <button type="button" className="auth-forgot" onClick={sendResetCode} disabled={loading}>Forgot password?</button>
-    <button disabled={loading}>{loading ? 'Signing in...' : 'Sign In'}</button>
+    <button type="button" className="auth-forgot" onClick={sendResetCode} disabled={loading}>{pendingAction === 'reset' ? 'Sending code...' : 'Forgot password?'}</button>
+    <button disabled={loading}>{pendingAction === 'login' ? 'Signing in...' : 'Sign In'}</button>
     <div className="social-auth">
       <button type="button" onClick={() => loginWithProvider('google')}>Continue with Google</button>
     </div>

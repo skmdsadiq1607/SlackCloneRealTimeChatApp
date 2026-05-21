@@ -71,7 +71,12 @@ async function issuePasswordResetCode(user) {
     codeHash: hashResetCode(code),
     expiresAt: new Date(Date.now() + RESET_CODE_TTL_MINUTES * 60 * 1000)
   });
-  await sendPasswordResetEmail(user.email, code);
+  try {
+    await sendPasswordResetEmail(user.email, code);
+  } catch (err) {
+    console.error('Password reset email failed:', err.message);
+    throw new ApiError(502, 'Could not send verification email. Check SMTP settings and try again.');
+  }
 }
 
 function getProvider(provider) {
