@@ -2,6 +2,20 @@ import React from "react";
 import { useState } from 'react';
 import { useAuthStore } from '../../store/authSlice';
 
+function EyeIcon({ hidden }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    {hidden ? <>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+      <path d="M9.9 5.3A10.8 10.8 0 0 1 12 5c5 0 8.5 4.4 9.6 6.2a1.5 1.5 0 0 1 0 1.6 17 17 0 0 1-2.4 3" />
+      <path d="M6.5 6.5A16.9 16.9 0 0 0 2.4 11.2a1.5 1.5 0 0 0 0 1.6C3.5 14.6 7 19 12 19c1.1 0 2.1-.2 3-.6" />
+    </> : <>
+      <path d="M2.4 11.2a1.5 1.5 0 0 0 0 1.6C3.5 14.6 7 19 12 19s8.5-4.4 9.6-6.2a1.5 1.5 0 0 0 0-1.6C20.5 9.4 17 5 12 5s-8.5 4.4-9.6 6.2Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>}
+  </svg>;
+}
+
 export default function Login({ switchMode }) {
   const login = useAuthStore(s => s.login);
   const loginWithProvider = useAuthStore(s => s.loginWithProvider);
@@ -12,6 +26,8 @@ export default function Login({ switchMode }) {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [resetStep, setResetStep] = useState('sign-in');
   const [pendingAction, setPendingAction] = useState('');
   const [error, setError] = useState('');
@@ -129,7 +145,12 @@ export default function Login({ switchMode }) {
       {message && <p className="success">{message}</p>}
       <label>
         New Password
-        <input placeholder="Create a new password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} minLength="6" required />
+        <span className="password-control">
+          <input placeholder="Create a new password" type={showNewPassword ? 'text' : 'password'} value={newPassword} onChange={e => setNewPassword(e.target.value)} minLength="6" required />
+          <button type="button" className="password-toggle" onClick={() => setShowNewPassword(value => !value)} aria-label={showNewPassword ? 'Hide password' : 'Show password'}>
+            <EyeIcon hidden={showNewPassword} />
+          </button>
+        </span>
       </label>
       <button disabled={loading}>{pendingAction === 'update' ? 'Updating...' : 'Update Password'}</button>
       <div className="auth-reset-actions">
@@ -149,7 +170,12 @@ export default function Login({ switchMode }) {
     </label>
     <label>
       Password
-      <input placeholder="Enter your password" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
+      <span className="password-control">
+        <input placeholder="Enter your password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} required />
+        <button type="button" className="password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+          <EyeIcon hidden={showPassword} />
+        </button>
+      </span>
     </label>
     <button type="button" className="auth-forgot" onClick={sendResetCode} disabled={loading}>{pendingAction === 'reset' ? 'Sending code...' : 'Forgot password?'}</button>
     <button disabled={loading}>{pendingAction === 'login' ? 'Signing in...' : 'Sign In'}</button>
