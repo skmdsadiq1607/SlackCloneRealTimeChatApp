@@ -32,8 +32,33 @@ async function getTransporter() {
   return transporter;
 }
 
+async function sendWithResend(to, subject, text) {
+  if (!env.RESEND_API_KEY) return false;
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cleanEnvValue(env.RESEND_API_KEY)}`,
+      'Content-Type': 'application/json',
+      'User-Agent': 'realtime-chat-app'
+    },
+    body: JSON.stringify({
+      from: cleanEnvValue(env.RESEND_FROM),
+      to: [to],
+      subject,
+      text
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Resend email failed: ${response.status} ${errorText}`);
+  }
+
+  return true;
+}
+
 export async function sendPasswordResetEmail(to, code) {
-  const mailer = await getTransporter();
   const subject = 'Your password reset code';
   const text = [
     `Your Realtime Chat password reset code is ${code}.`,
@@ -41,9 +66,12 @@ export async function sendPasswordResetEmail(to, code) {
     'If you did not request this, you can ignore this email.'
   ].join('\n');
 
+  if (await sendWithResend(to, subject, text)) return;
+
+  const mailer = await getTransporter();
   if (!mailer) {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error('SMTP is not configured for password reset emails');
+      throw new Error('Email sender is not configured. Set RESEND_API_KEY or SMTP settings.');
     }
     console.log(`[password-reset] SMTP is not configured. Code for ${to}: ${code}`);
     return;

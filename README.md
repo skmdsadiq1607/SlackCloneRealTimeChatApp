@@ -31,7 +31,14 @@ Server: http://localhost:5000
 
 The manual email/password login flow sends a verification code when a user enters a wrong password or clicks "Forgot password?". Google-authenticated users are excluded from this reset flow.
 
-For deployment, configure these variables on the backend service:
+For deployment on Render, use an HTTPS email provider such as Resend. This avoids SMTP port timeouts that can happen with Gmail SMTP on hosted platforms.
+
+```bash
+RESEND_API_KEY=
+RESEND_FROM=ChatRoom <onboarding@resend.dev>
+```
+
+The backend still supports SMTP as a fallback:
 
 ```bash
 SMTP_HOST=
@@ -42,9 +49,9 @@ SMTP_PASS=
 SMTP_FROM=
 ```
 
-Use an SMTP provider such as Gmail App Passwords, SendGrid, Brevo, Mailgun, or another transactional email service. In production, password reset emails require SMTP to be configured; local development still logs the code to the server console when SMTP is empty.
+In production, password reset emails require either `RESEND_API_KEY` or SMTP to be configured. Local development still logs the code to the server console when no email sender is configured.
 
-If the backend is deployed on Render using `render.yaml`, the SMTP variables are already listed as secret environment variables. Set their values in the Render dashboard before deploying. If the frontend is deployed separately, set `VITE_API_URL` to your deployed backend API URL ending in `/api/v1`, for example:
+If the backend is deployed on Render using `render.yaml`, the email variables are already listed as secret environment variables. Set their values in the Render dashboard before deploying. If the frontend is deployed separately, set `VITE_API_URL` to your deployed backend API URL ending in `/api/v1`, for example:
 
 ```bash
 VITE_API_URL=https://your-backend.onrender.com/api/v1
